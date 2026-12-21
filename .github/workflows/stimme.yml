@@ -1,31 +1,24 @@
 name: KI-Stimme erstellen
-
 on:
   workflow_dispatch:
-
 jobs:
   stimme:
     runs-on: ubuntu-latest
-
     steps:
       - name: Dateien laden
         uses: actions/checkout@v4
-
       - name: Python vorbereiten
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-
       - name: Piper installieren
         run: pip install piper-tts
-
       - name: Deutsche Stimme laden
-        run: python -m piper.download_voices de_DE-thorsten-medium
-
+        run: python -m piper.download_voices de_DE-kerstin-medium
       - name: Sprache erzeugen
         run: |
           python -m piper \
-            -m de_DE-thorsten-medium \
+            -m de_DE-kerstin-medium \
             -f sprecher.wav \
             --length-scale 1.15 \
             --sentence-silence 0.3 \
@@ -43,6 +36,6 @@ jobs:
       - name: Audiodatei speichern
         uses: actions/upload-artifact@v4
         with:
-          name: ki-stimme
+          name: ki-stimme-kerstin
           path: sprecher_cinematic.wav
           if-no-files-found: error
