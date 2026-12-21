@@ -39,5 +39,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ki-stimme
-          path: sprecher.wav
+          path: sprecher_jung.wav
           if-no-files-found: error
