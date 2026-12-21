@@ -20,13 +20,15 @@ jobs:
         run: pip install piper-tts
 
       - name: Deutsche Stimme laden
-        run: python -m piper.download_voices de_DE-thorsten-low
+        run: python -m piper.download_voices de_DE-thorsten-medium
 
       - name: Sprache erzeugen
         run: |
           python -m piper \
-            -m de_DE-thorsten-low \
+            -m de_DE-thorsten-medium \
             -f sprecher.wav \
+            --length-scale 1.15 \
+            --sentence-silence 0.3 \
             --input-file sprechertext.txt
 
       - name: Audiodatei speichern
