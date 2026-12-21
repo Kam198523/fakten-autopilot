@@ -30,6 +30,11 @@ jobs:
             --length-scale 1.15 \
             --sentence-silence 0.3 \
             --input-file sprechertext.txt
+      - name: FFmpeg installieren
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          ffmpeg -version
       - name: Stimme etwas jünger machen
         run: |
           ffmpeg -y -i sprecher.wav \
