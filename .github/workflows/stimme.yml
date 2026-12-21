@@ -30,7 +30,11 @@ jobs:
             --length-scale 1.15 \
             --sentence-silence 0.3 \
             --input-file sprechertext.txt
-
+      - name: Stimme etwas jünger machen
+        run: |
+          ffmpeg -y -i sprecher.wav \
+            -af "asetrate=22050*1.04,aresample=22050,atempo=0.961538" \
+            sprecher_jung.wav
       - name: Audiodatei speichern
         uses: actions/upload-artifact@v4
         with:
