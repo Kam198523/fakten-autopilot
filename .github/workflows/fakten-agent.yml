@@ -1,0 +1,25 @@
+name: Fakten-Agent
+
+on:
+  workflow_dispatch:
+
+jobs:
+  fakten-erstellen:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Repository laden
+        uses: actions/checkout@v4
+
+      - name: Python installieren
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Gemini installieren
+        run: pip install google-genai
+
+      - name: Fakten-Agent ausführen
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python agent.py
