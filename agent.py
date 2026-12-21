@@ -24,9 +24,22 @@ Vermeide erfundene Fakten.
 Antworte auf Deutsch.
 """
 
-response = client.models.generate_content(
-    model="gemini-3.5-flash-lite",
-    contents=PROMPT
-)
+import time
+from google.genai import errors
 
-print(response.text)
+for versuch in range(5):
+    try:
+        response = client.models.generate_content(
+            model="gemini-3.5-flash-lite",
+            contents=PROMPT
+        )
+
+        print(response.text)
+        break
+
+    except errors.ServerError as fehler:
+        if fehler.code != 503 or versuch == 4:
+            raise
+
+        print("Google ist ausgelastet. Neuer Versuch...")
+        time.sleep(5 * (versuch + 1))
