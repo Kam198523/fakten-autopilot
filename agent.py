@@ -35,6 +35,10 @@ for versuch in range(5):
         )
 
         print(response.text)
+        with open("videoskript.txt", "w", encoding="utf-8") as datei:
+            datei.write(response.text)
+
+        print("Videoskript erfolgreich gespeichert!")
         break
 
     except errors.ServerError as fehler:
