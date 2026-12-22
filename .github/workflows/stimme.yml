@@ -51,7 +51,7 @@ jobs:
           ffmpeg -y -i sprecher.wav \
             -af "asetrate=22050*1.02,aresample=22050,atempo=0.980392,highpass=f=75,lowpass=f=8500,equalizer=f=180:t=q:w=1:g=2,equalizer=f=3000:t=q:w=1:g=1.5" \
             sprecher_cinematic.wav
-           - name: Video erstellen
+      - name: Video erstellen
         run: |
           ffmpeg -y \
             -loop 1 \
