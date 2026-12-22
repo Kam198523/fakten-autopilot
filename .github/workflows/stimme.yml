@@ -15,6 +15,13 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Gemini installieren
+        run: pip install google-genai
+
+      - name: Sprechertext automatisch erstellen
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python sprechertext_erzeugen.py
 
       - name: Piper installieren
         run: pip install piper-tts
