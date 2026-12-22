@@ -75,7 +75,7 @@ bilder = 0
 nachweise = []
 
 for seite in seiten.values():
-        titel = seite.get("title", "").lower()
+    titel = seite.get("title", "").lower()
 
     unerwuenscht = [
         "logo",
