@@ -21,7 +21,8 @@ jobs:
 
       - name: Deutsche Stimme laden
         run: python -m piper.download_voices de_DE-thorsten-medium
-              - name: Sprache erzeugen
+
+      - name: Sprache erzeugen
         run: |
           python -m piper \
             -m de_DE-thorsten-medium \
@@ -48,4 +49,3 @@ jobs:
           name: ki-stimme
           path: sprecher_cinematic.wav
           if-no-files-found: error
-     
