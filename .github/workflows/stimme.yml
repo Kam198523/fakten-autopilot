@@ -21,8 +21,7 @@ jobs:
 
       - name: Deutsche Stimme laden
         run: python -m piper.download_voices de_DE-thorsten-medium
-
-      - name: Sprache erzeugen
+              - name: Sprache erzeugen
         run: |
           python -m piper \
             -m de_DE-thorsten-medium \
@@ -30,12 +29,14 @@ jobs:
             --length-scale 1.15 \
             --sentence-silence 0.3 \
             --input-file sprechertext.txt
-                - name: FFmpeg installieren
+
+      - name: FFmpeg installieren
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg
           ffmpeg -version
-           - name: Cinematic Voice erzeugen
+
+      - name: Cinematic Voice erzeugen
         run: |
           ffmpeg -y -i sprecher.wav \
             -af "asetrate=22050*1.02,aresample=22050,atempo=0.980392,highpass=f=75,lowpass=f=8500,equalizer=f=180:t=q:w=1:g=2,equalizer=f=3000:t=q:w=1:g=1.5" \
@@ -47,4 +48,4 @@ jobs:
           name: ki-stimme
           path: sprecher_cinematic.wav
           if-no-files-found: error
-
+     
