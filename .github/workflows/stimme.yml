@@ -106,4 +106,3 @@ jobs:
             bild*.jpg
             bildnachweise.txt
           if-no-files-found: error
-
