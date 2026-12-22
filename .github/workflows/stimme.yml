@@ -1,38 +1,48 @@
 name: KI-Stimme erstellen
+
 on:
   workflow_dispatch:
+
 jobs:
   stimme:
     runs-on: ubuntu-latest
+
     steps:
       - name: Dateien laden
         uses: actions/checkout@v4
+
       - name: Python vorbereiten
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+
       - name: Piper installieren
         run: pip install piper-tts
+
       - name: Deutsche Stimme laden
-        run: python -m piper.download_voices de_DE-kerstin-medium
+        run: python -m piper.download_voices de_DE-thorsten-medium
+
       - name: Sprache erzeugen
         run: |
           python -m piper \
-            -m de_DE-kerstin-medium \
+            -m de_DE-thorsten-medium \
             -f sprecher.wav \
             --length-scale 1.15 \
             --sentence-silence 0.3 \
             --input-file sprechertext.txt
-      - name: FFmpeg installieren
+                - name: FFmpeg installieren
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg
           ffmpeg -version
-           - name: Cinematic Voice erzeugen
+      - name: Cinematic Voice erzeugen
         run: |
           ffmpeg -y -i sprecher.wav \
             -af "asetrate=22050*1.02,aresample=22050,atempo=0.980392,highpass=f=75,lowpass=f=8500,equalizer=f=180:t=q:w=1:g=2,equalizer=f=3000:t=q:w=1:g=1.5" \
             sprecher_cinematic.wav
       - name: Audiodatei speichern
         uses: actions/upload-artifact@v4
-      
+        with:
+          name: ki-stimme
+         path: sprecher_cinematic.wav
+          if-no-files-found: error
