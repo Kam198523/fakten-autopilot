@@ -72,8 +72,7 @@ daten = antwort.json()
 seiten = daten.get("query", {}).get("pages", {})
 
 bilder = 0
-nachweise = []
-
+nachweise = []  
 for seite in seiten.values():
     titel = seite.get("title", "").lower()
 
@@ -86,7 +85,7 @@ for seite in seiten.values():
         "flag"
     ]
 
-       if any(wort in titel for wort in unerwuenscht):
+    if any(wort in titel for wort in unerwuenscht):
         print("Unpassendes Bild übersprungen:", titel)
         continue
 
