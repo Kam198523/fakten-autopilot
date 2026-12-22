@@ -4,7 +4,7 @@ import requests
 
 from google import genai
 from google.genai import errors
-from PIL import Image
+from PIL import Image, ImageStat
 from io import BytesIO
 
 with open("sprechertext.txt", encoding="utf-8") as datei:
@@ -75,6 +75,20 @@ bilder = 0
 nachweise = []
 
 for seite in seiten.values():
+        titel = seite.get("title", "").lower()
+
+    unerwuenscht = [
+        "logo",
+        "logotype",
+        "icon",
+        "symbol",
+        "banner",
+        "flag"
+    ]
+
+    if any(wort in titel for wort in unerwuenscht):
+        print("Unpassendes Bild übersprungen:", titel)
+        continue
     infos = seite.get("imageinfo", [])
 
     if not infos:
@@ -114,7 +128,13 @@ for seite in seiten.values():
 
         if min(bild.size) < 300:
             continue
+        helligkeit = ImageStat.Stat(
+            bild.convert("L")
+        ).mean[0]
 
+        if helligkeit < 35:
+            print("Zu dunkles Bild übersprungen")
+            continue
         bilder += 1
 
         bild.save(
