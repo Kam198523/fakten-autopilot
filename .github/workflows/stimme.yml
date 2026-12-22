@@ -76,4 +76,9 @@ jobs:
           name: erstes-video
           path: erstes_video.mp4
           if-no-files-found: error
-
+      - name: Sprechertext speichern
+        uses: actions/upload-artifact@v4
+        with:
+          name: aktueller-sprechertext
+          path: sprechertext.txt
+          if-no-files-found: error
