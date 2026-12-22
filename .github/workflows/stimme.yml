@@ -70,11 +70,24 @@ jobs:
           name: ki-stimme
           path: sprecher_cinematic.wav
           if-no-files-found: error
+      - name: Untertitel erzeugen
+        run: python untertitel.py
+
+      - name: Untertitel ins Video einfügen
+        run: |
+          ffmpeg -y \
+            -i erstes_video.mp4 \
+            -vf "subtitles=untertitel.srt:force_style='FontSize=22,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,Outline=3,Alignment=2,MarginV=120'" \
+            -c:v libx264 \
+            -preset veryfast \
+            -crf 23 \
+            -c:a copy \
+            video_mit_untertiteln.mp4
       - name: Fertiges Video speichern
         uses: actions/upload-artifact@v4
         with:
           name: erstes-video
-          path: erstes_video.mp4
+          path: video_mit_untertiteln.mp4
           if-no-files-found: error
       - name: Sprechertext speichern
         uses: actions/upload-artifact@v4
