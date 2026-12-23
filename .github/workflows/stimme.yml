@@ -58,7 +58,7 @@ jobs:
             -framerate 25 \
             -i bild1.jpg \
             -i sprecher_cinematic.wav \
-            -vf "scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,setsar=1,drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='WUSSTEST DU SCHON?':fontcolor=white:fontsize=46:x=(w-text_w)/2:y=150:box=1:boxcolor=black@0.5:boxborderw=15" \
+            -vf "scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,zoompan=z='min(zoom+0.0005,1.12)':d=1:s=720x1280:fps=25,drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='WUSSTEST DU SCHON?':fontcolor=white:fontsize=46:x=(w-text_w)/2:y=150:box=1:boxcolor=black@0.5:boxborderw=15" \
             -c:v libx264 \
             -preset veryfast \
             -crf 23 \
