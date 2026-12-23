@@ -30,6 +30,7 @@ for nummer, bild in enumerate(bilder):
         "scale=720:1280:"
         "force_original_aspect_ratio=increase,"
         "crop=720:1280,"
+        "setsar=1,"
         "zoompan="
         "z='min(max(zoom,pzoom)+0.0015,1.25)':"
         "x='iw/2-(iw/zoom/2)':"
