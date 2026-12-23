@@ -15,13 +15,35 @@ client = genai.Client(
 )
 
 prompt = """
-Lies diesen deutschen Sprechertext.
+Du bist Bildredakteur für einen deutschen
+YouTube-Kanal über spannende Wissensfakten.
 
-Erstelle genau einen kurzen englischen
-Suchbegriff für ein passendes Wissensbild.
+Lies den folgenden Sprechertext.
 
-Verwende höchstens drei englische Wörter.
-Keine Erklärung und keine Satzzeichen.
+Deine Aufgabe:
+Finde einen einfachen englischen Suchbegriff
+für ein passendes Foto auf Wikimedia Commons.
+
+WICHTIGE REGELN:
+
+1. Verwende möglichst bekannte Begriffe.
+2. Suche nach sichtbaren Dingen, nicht nach
+   abstrakten wissenschaftlichen Konzepten.
+3. Verwende maximal zwei englische Wörter.
+4. Bevorzuge Naturfotos, Tiere, Pflanzen,
+   Landschaften oder astronomische Aufnahmen.
+5. Keine Logos, Zeichnungen oder Symbole.
+6. Gib ausschließlich den englischen
+   Suchbegriff zurück.
+
+Beispiele:
+
+Pilznetzwerke im Wald -> forest mushrooms
+Schwarze Löcher -> galaxy
+Kommunikation zwischen Bäumen -> forest trees
+Tiefsee -> deep ocean
+Bienen -> honey bee
+Dinosaurier -> dinosaur fossil
 
 Sprechertext:
 """ + text
@@ -48,7 +70,7 @@ parameter = {
     "generator": "search",
     "gsrsearch": suchbegriff,
     "gsrnamespace": 6,
-    "gsrlimit": 30,
+    "gsrlimit": 50,
     "prop": "imageinfo",
     "iiprop": "url|mime|extmetadata",
     "iiurlwidth": 1200,
