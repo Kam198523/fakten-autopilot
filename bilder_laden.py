@@ -158,9 +158,24 @@ for seite in seiten.values():
         break
 
 if bilder == 0:
-    raise RuntimeError(
-        "Keine passenden CC0- oder gemeinfreien Bilder gefunden."
+    print("Keine passenden Bilder gefunden.")
+    print("Erstelle neutralen Ersatzhintergrund.")
+
+    bild = Image.new(
+        "RGB",
+        (720, 1280),
+        (16, 27, 53)
     )
+
+    bild.save("bild1.jpg", quality=95)
+
+    nachweise.append(
+        "Bild 1: Automatisch erzeugter "
+        "neutraler Hintergrund\n"
+        "Quelle: Eigene Erstellung\n"
+    )
+
+    bilder = 1
 
 with open("bildnachweise.txt", "w", encoding="utf-8") as datei:
     datei.write("\n".join(nachweise))
