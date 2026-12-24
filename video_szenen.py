@@ -41,14 +41,33 @@ for nummer, bild in enumerate(bilder):
         f"[v{nummer}]"
     )
 
-videoeingaben = "".join(
-    f"[v{nummer}]"
-    for nummer in range(len(bilder))
-)
+if len(bilder) == 1:
+    filterteile.append("[v0]null[v]")
 
-filterteile.append(
-    f"{videoeingaben}concat=n={len(bilder)}:v=1:a=0[v]"
-)
+else:
+    uebergang = 1.0
+
+    vorher = "v0"
+
+    for nummer in range(1, len(bilder)):
+        ausgabe = (
+            "v" if nummer == len(bilder) - 1
+            else f"mix{nummer}"
+        )
+
+        zeitpunkt = nummer * (
+            szenendauer - uebergang
+        )
+
+        filterteile.append(
+            f"[{vorher}][v{nummer}]"
+            f"xfade=transition=fade:"
+            f"duration={uebergang}:"
+            f"offset={zeitpunkt}"
+            f"[{ausgabe}]"
+        )
+
+        vorher = ausgabe
 
 befehl = ["ffmpeg", "-y"]
 
