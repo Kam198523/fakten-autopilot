@@ -20,7 +20,10 @@ bilder = [
 if not bilder:
     raise RuntimeError("Keine Bilder vorhanden.")
 
-szenendauer = dauer / len(bilder)
+uebergang = 1.0 if len(bilder) > 1 else 0.0
+szenendauer = (
+    dauer + (len(bilder) - 1) * uebergang
+) / len(bilder)
 
 filterteile = []
 
