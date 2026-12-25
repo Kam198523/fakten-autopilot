@@ -73,9 +73,10 @@ def html_entfernen(text):
     text = html.unescape(text)
     return " ".join(text.split())
 
-
 def api_abfrage(parameter):
-    for versuch in range(3):
+
+    for versuch in range(5):
+
         try:
             antwort = requests.get(
                 API,
@@ -89,26 +90,60 @@ def api_abfrage(parameter):
             daten = antwort.json()
 
             if "error" in daten:
+
+                fehlercode = daten["error"].get(
+                    "code", ""
+                )
+
+                if fehlercode in (
+                    "cirrussearch-too-busy-error",
+                    "maxlag"
+                ):
+
+                    if versuch < 4:
+                        wartezeit = 10 * (versuch + 1)
+
+                        print(
+                            "Wikimedia ist ausgelastet."
+                        )
+
+                        print(
+                            "Neuer Versuch in",
+                            wartezeit,
+                            "Sekunden."
+                        )
+
+                        time.sleep(wartezeit)
+                        continue
+
                 raise RuntimeError(
                     str(daten["error"])
                 )
 
             return daten
 
-        except (
-            requests.RequestException,
-            ValueError
-        ) as fehler:
+        except requests.RequestException as fehler:
 
-            if versuch == 2:
+            if versuch == 4:
                 raise
 
+            wartezeit = 10 * (versuch + 1)
+
             print(
-                "API-Versuch fehlgeschlagen:",
+                "Verbindungsproblem:",
                 fehler
             )
 
-            time.sleep(3 * (versuch + 1))
+            time.sleep(wartezeit)
+
+    raise RuntimeError(
+        "Wikimedia API nach mehreren "
+        "Versuchen nicht erreichbar."
+    )
+
+
+
+        
 
 
 # =====================================
