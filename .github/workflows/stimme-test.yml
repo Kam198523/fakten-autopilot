@@ -1,10 +1,10 @@
-name: Neue Stimme testen
+name: Drei KI-Stimmen vergleichen
 
 on:
   workflow_dispatch:
 
 jobs:
-  stimmentest:
+  stimmenvergleich:
     runs-on: ubuntu-latest
 
     steps:
@@ -16,21 +16,58 @@ jobs:
       - name: Piper installieren
         run: pip install piper-tts
 
-      - name: Neue deutsche Stimme laden
-        run: python -m piper.download_voices de_DE-karlsson-low
+      - name: Drei deutsche Stimmen herunterladen
+        run: |
+          python -m piper.download_voices \
+            de_DE-pavoque-low \
+            de_DE-thorsten-high \
+            de_DE-thorsten_emotional-medium
 
-      - name: Neue Stimme erzeugen
+      - name: Testtext vorbereiten
+        run: |
+          cat > testtext.txt <<'EOF'
+          Wusstest du schon?
+          Unter unseren Füßen verbirgt sich eine faszinierende Welt.
+          Im Wald können Pilze und Baumwurzeln miteinander verbunden sein.
+          Diese unterirdischen Netzwerke helfen beim Austausch von Nährstoffen.
+          Doch wie viel wissen wir wirklich über die Geheimnisse der Natur?
+          Entdecke spannende Fakten und unglaubliche Phänomene.
+          Willkommen bei good to know.
+          EOF
+
+      - name: Stimme 1 Pavoque erzeugen
         run: |
           python -m piper \
-            -m de_DE-karlsson-low \
-            -f stimme_karlsson.wav \
+            -m de_DE-pavoque-low \
+            -f stimme_pavoque.wav \
             --length-scale 1.08 \
-            --sentence-silence 0.35 \
-            -- "Wusstest du schon? Bäume können über unterirdische Pilznetzwerke miteinander verbunden sein. Diese Netzwerke helfen ihnen dabei, Nährstoffe auszutauschen. Die Natur steckt voller faszinierender Geheimnisse. Willkommen bei good to know."
+            --sentence-silence 0.3 \
+            --input-file testtext.txt
 
-      - name: Sprachaufnahme speichern
+      - name: Stimme 2 Thorsten High erzeugen
+        run: |
+          python -m piper \
+            -m de_DE-thorsten-high \
+            -f stimme_thorsten_high.wav \
+            --length-scale 1.08 \
+            --sentence-silence 0.3 \
+            --input-file testtext.txt
+
+      - name: Stimme 3 Thorsten Emotional erzeugen
+        run: |
+          python -m piper \
+            -m de_DE-thorsten_emotional-medium \
+            -f stimme_thorsten_emotional.wav \
+            --length-scale 1.08 \
+            --sentence-silence 0.3 \
+            --input-file testtext.txt
+
+      - name: Alle drei Stimmen speichern
         uses: actions/upload-artifact@v4
         with:
-          name: neue-stimme-karlsson
-          path: stimme_karlsson.wav
+          name: good2know-stimmenvergleich
+          path: |
+            stimme_pavoque.wav
+            stimme_thorsten_high.wav
+            stimme_thorsten_emotional.wav
           if-no-files-found: error
