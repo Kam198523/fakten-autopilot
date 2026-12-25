@@ -1,133 +1,293 @@
 import os
+import re
 import time
+import html
 import requests
-from io import BytesIO
 
+from io import BytesIO
 from google import genai
 from google.genai import errors
-from PIL import Image, ImageStat
+from PIL import Image, ImageStat, ImageOps
 
-# Sprechertext laden
-with open("sprechertext.txt", encoding="utf-8") as datei:
-    text = datei.read()
+
+# =====================================
+# EINSTELLUNGEN
+# =====================================
+
+MAX_BILDER = 3
+MAX_SUCHBEGRIFFE = 5
+MAX_ERGEBNISSE = 50
+
+API = "https://commons.wikimedia.org/w/api.php"
+
+HEADERS = {
+    "User-Agent": (
+        "good2know-FaktenAutopilot/1.0 "
+        "(personal educational video project)"
+    )
+}
+
+UNERWUENSCHT = [
+    "logo",
+    "logotype",
+    "icon",
+    "symbol",
+    "banner",
+    "flag",
+    "coat of arms",
+    "watermark",
+    "screenshot",
+    "advertisement"
+]
+
+ERLAUBTE_LIZENZEN = {
+    "CC0",
+    "Public domain",
+    "CC BY 2.0",
+    "CC BY 2.5",
+    "CC BY 3.0",
+    "CC BY 4.0",
+    "CC BY-SA 2.0",
+    "CC BY-SA 2.5",
+    "CC BY-SA 3.0",
+    "CC BY-SA 4.0"
+}
+
+BILDER = []
+NACHWEISE = []
+VERWENDETE_DATEIEN = set()
+
+
+# =====================================
+# HILFSFUNKTIONEN
+# =====================================
+
+def metadaten_wert(meta, schluessel):
+    return meta.get(
+        schluessel, {}
+    ).get("value", "")
+
+
+def html_entfernen(text):
+    text = re.sub(r"<[^>]+>", " ", str(text))
+    text = html.unescape(text)
+    return " ".join(text.split())
+
+
+def api_abfrage(parameter):
+    for versuch in range(3):
+        try:
+            antwort = requests.get(
+                API,
+                params=parameter,
+                headers=HEADERS,
+                timeout=40
+            )
+
+            antwort.raise_for_status()
+
+            daten = antwort.json()
+
+            if "error" in daten:
+                raise RuntimeError(
+                    str(daten["error"])
+                )
+
+            return daten
+
+        except (
+            requests.RequestException,
+            ValueError
+        ) as fehler:
+
+            if versuch == 2:
+                raise
+
+            print(
+                "API-Versuch fehlgeschlagen:",
+                fehler
+            )
+
+            time.sleep(3 * (versuch + 1))
+
+
+# =====================================
+# SPRECHERTEXT LADEN
+# =====================================
+
+with open(
+    "sprechertext.txt",
+    "r",
+    encoding="utf-8"
+) as datei:
+
+    sprechertext = datei.read().strip()
+
+if not sprechertext:
+    raise ValueError(
+        "Sprechertext ist leer."
+    )
+
+
+# =====================================
+# GEMINI INITIALISIEREN
+# =====================================
 
 client = genai.Client(
     api_key=os.environ["GEMINI_API_KEY"]
 )
 
-# Mehrere passende Bildsuchbegriffe erzeugen
+
+# =====================================
+# SUCHBEGRIFFE ERZEUGEN
+# =====================================
+
 prompt = """
-Du bist Bildredakteur für einen deutschen
-YouTube-Kanal über Wissensfakten.
+Du bist Bildredakteur für den deutschen
+YouTube-Wissenskanal good2know.
 
 Lies den folgenden Sprechertext.
 
-Erstelle genau 5 verschiedene englische
-Suchbegriffe für passende Naturfotos
-oder wissenschaftliche Aufnahmen.
+Erstelle genau fünf verschiedene englische
+Suchbegriffe für passende Bilder auf
+Wikimedia Commons.
 
-Regeln:
-- Jeder Suchbegriff maximal 2 Wörter.
-- Verwende einfache, bekannte Begriffe.
-- Suche nach sichtbaren Gegenständen oder Orten.
-- Keine Logos oder Symbole.
-- Ein Suchbegriff pro Zeile.
-- Keine Nummerierung.
-- Keine zusätzlichen Erklärungen.
+REGELN:
 
-Beispiel für Pilznetzwerke:
+1. Jeder Suchbegriff maximal zwei Wörter.
+2. Verwende bekannte englische Begriffe.
+3. Bevorzuge sichtbare Gegenstände,
+   Tiere, Pflanzen, Orte oder Landschaften.
+4. Keine abstrakten wissenschaftlichen Begriffe.
+5. Keine Logos oder Symbole.
+6. Jeder Suchbegriff in einer eigenen Zeile.
+7. Keine Nummerierung.
+8. Keine Erklärungen.
+
+BEISPIEL:
+
+Thema: Pilznetzwerke im Wald
+
 forest
 mushroom
 tree roots
 woodland
 fungi
 
-Sprechertext:
-""" + text
+SPRECHERTEXT:
+
+""" + sprechertext
+
 
 for versuch in range(5):
+
     try:
         antwort = client.models.generate_content(
             model="gemini-3.5-flash-lite",
             contents=prompt
         )
-        if not antwort.text:
-            raise ValueError("Keine Suchbegriffe erhalten.")
 
-        suchbegriffe = [
-            zeile.strip(" -0123456789.")
-            for zeile in antwort.text.splitlines()
-            if zeile.strip()
+        if not antwort.text:
+            raise ValueError(
+                "Gemini hat keine Suchbegriffe geliefert."
+            )
+
+        suchbegriffe = []
+
+        for zeile in antwort.text.splitlines():
+
+            begriff = zeile.strip()
+
+            begriff = re.sub(
+                r"^\s*[-*\d.)]+\s*",
+                "",
+                begriff
+            )
+
+            begriff = begriff.strip(" \"'")
+
+            if not begriff:
+                continue
+
+            if len(begriff.split()) > 2:
+                continue
+
+            if begriff not in suchbegriffe:
+                suchbegriffe.append(begriff)
+
+        suchbegriffe = suchbegriffe[
+            :MAX_SUCHBEGRIFFE
         ]
 
-        suchbegriffe = list(dict.fromkeys(suchbegriffe))[:5]
-
         if not suchbegriffe:
-            raise ValueError("Keine Suchbegriffe erhalten.")
+            raise ValueError(
+                "Keine gültigen Suchbegriffe."
+            )
 
         break
 
     except errors.ServerError as fehler:
+
         if fehler.code != 503 or versuch == 4:
             raise
+
         time.sleep(5 * (versuch + 1))
 
-print("Suchbegriffe:", suchbegriffe)
 
-api = "https://commons.wikimedia.org/w/api.php"
+print("KI-Suchbegriffe:", suchbegriffe)
 
-headers = {
-    "User-Agent": "FaktenAutopilot/0.2 (educational video project)"
-}
 
-bilder = 0
-nachweise = []
+# =====================================
+# BILDER SUCHEN
+# =====================================
 
-unerwuenscht = [
-    "logo",
-    "logotype",
-    "icon",
-    "symbol",
-    "banner",
-    "flag"
-]
-
-# Alle Suchbegriffe nacheinander ausprobieren
-for suchbegriff in suchbegriffe:
+def bilder_suchen(suchbegriff):
 
     print("Suche nach:", suchbegriff)
 
     parameter = {
         "action": "query",
         "generator": "search",
-        "gsrsearch": suchbegriff,
+        "gsrsearch": (
+            "filetype:bitmap " + suchbegriff
+        ),
         "gsrnamespace": 6,
-        "gsrlimit": 50,
+        "gsrlimit": MAX_ERGEBNISSE,
         "prop": "imageinfo",
-        "iiprop": "url|mime|extmetadata",
+        "iiprop": "url|mime|extmetadata|size",
         "iiurlwidth": 1200,
         "format": "json"
     }
 
-    antwort = requests.get(
-        api,
-        params=parameter,
-        headers=headers,
-        timeout=30
-    )
-    antwort.raise_for_status()
+    daten = api_abfrage(parameter)
 
-    daten = antwort.json()
-    seiten = daten.get("query", {}).get("pages", {})
+    seiten = daten.get(
+        "query", {}
+    ).get("pages", {})
 
     for seite in seiten.values():
 
-        titel = seite.get("title", "").lower()
+        if len(BILDER) >= MAX_BILDER:
+            return
 
-        if any(wort in titel for wort in unerwuenscht):
+        titel = seite.get(
+            "title", ""
+        )
+
+        titel_klein = titel.lower()
+
+        if titel in VERWENDETE_DATEIEN:
             continue
 
-        infos = seite.get("imageinfo", [])
+        if any(
+            wort in titel_klein
+            for wort in UNERWUENSCHT
+        ):
+            continue
+
+        infos = seite.get(
+            "imageinfo", []
+        )
 
         if not infos:
             continue
@@ -140,30 +300,82 @@ for suchbegriff in suchbegriffe:
         ):
             continue
 
-        meta = info.get("extmetadata", {})
+        meta = info.get(
+            "extmetadata", {}
+        )
 
-        lizenz = meta.get(
-            "LicenseShortName", {}
-        ).get("value", "")
+        lizenz = html_entfernen(
+            metadaten_wert(
+                meta,
+                "LicenseShortName"
+            )
+        )
 
-        if lizenz not in ("CC0", "Public domain"):
+        if lizenz not in ERLAUBTE_LIZENZEN:
             continue
 
-        url = info.get("thumburl", info.get("url"))
+        quelle = info.get(
+            "descriptionurl", ""
+        )
+
+        lizenz_url = html_entfernen(
+            metadaten_wert(
+                meta,
+                "LicenseUrl"
+            )
+        )
+
+        urheber = html_entfernen(
+            metadaten_wert(
+                meta,
+                "Artist"
+            )
+        )
+
+        if not urheber:
+            urheber = html_entfernen(
+                metadaten_wert(
+                    meta,
+                    "Credit"
+                )
+            )
+
+        if not urheber:
+            urheber = "Nicht eindeutig angegeben"
+
+        # Bilder mit Namensnennung benötigen
+        # überprüfbare Quellenangaben.
+
+        if lizenz.startswith("CC BY"):
+            if urheber == "Nicht eindeutig angegeben":
+                continue
+
+            if not lizenz_url:
+                continue
+
+        url = info.get(
+            "thumburl"
+        ) or info.get("url")
 
         if not url:
             continue
 
         try:
+
             bildantwort = requests.get(
                 url,
-                headers=headers,
-                timeout=30
+                headers=HEADERS,
+                timeout=40
             )
+
             bildantwort.raise_for_status()
 
             bild = Image.open(
                 BytesIO(bildantwort.content)
+            )
+
+            bild = ImageOps.exif_transpose(
+                bild
             ).convert("RGB")
 
             if min(bild.size) < 300:
@@ -176,36 +388,119 @@ for suchbegriff in suchbegriffe:
             if helligkeit < 35:
                 continue
 
-            bilder += 1
+            nummer = len(BILDER) + 1
+
+            dateiname = (
+                f"bild{nummer}.jpg"
+            )
 
             bild.save(
-                f"bild{bilder}.jpg",
+                dateiname,
                 quality=90
             )
 
-            nachweise.append(
-                f"Bild {bilder}: {seite['title']}\n"
-                f"Lizenz: {lizenz}\n"
-                f"Quelle: {info.get('descriptionurl', '')}\n"
+            VERWENDETE_DATEIEN.add(
+                titel
             )
 
-            print(f"Bild {bilder} gespeichert")
+            BILDER.append(
+                dateiname
+            )
 
-        except Exception as fehler:
-            print("Bild übersprungen:", fehler)
+            nachweis = (
+                f"Bild {nummer}\n"
+                f"Titel: {titel}\n"
+                f"Urheber: {urheber}\n"
+                f"Lizenz: {lizenz}\n"
+                f"Lizenzlink: {lizenz_url}\n"
+                f"Quelle: {quelle}\n"
+                f"Bearbeitung: Zuschnitt, "
+                f"Zoom und Einbindung ins Video\n"
+                f"Prüfstatus: Manuelle "
+                f"Lizenzprüfung erforderlich\n"
+            )
+
+            NACHWEISE.append(
+                nachweis
+            )
+
+            print(
+                f"Bild {nummer} gespeichert:",
+                titel
+            )
+
+            print(
+                "Lizenz:", lizenz
+            )
+
+        except (
+            requests.RequestException,
+            OSError,
+            ValueError
+        ) as fehler:
+
+            print(
+                "Bild übersprungen:",
+                fehler
+            )
+
             continue
 
-        if bilder >= 3:
-            break
 
-    if bilder >= 3:
+# =====================================
+# KI-SUCHBEGRIFFE DURCHSUCHEN
+# =====================================
+
+for begriff in suchbegriffe:
+
+    if len(BILDER) >= MAX_BILDER:
         break
 
-# Ersatzhintergrund, falls keine Bilder gefunden werden
-if bilder == 0:
+    bilder_suchen(begriff)
 
-    print("Keine passenden Bilder gefunden.")
-    print("Erstelle neutralen Ersatzhintergrund.")
+
+# =====================================
+# ERSATZSUCHE
+# =====================================
+
+if len(BILDER) < MAX_BILDER:
+
+    print(
+        "Starte zusätzliche Bildsuche."
+    )
+
+    ersatzbegriffe = [
+        "nature",
+        "landscape",
+        "forest",
+        "wildlife",
+        "science"
+    ]
+
+    for begriff in ersatzbegriffe:
+
+        if len(BILDER) >= MAX_BILDER:
+            break
+
+        if begriff in suchbegriffe:
+            continue
+
+        bilder_suchen(begriff)
+
+
+# =====================================
+# ERSATZHINTERGRUND
+# =====================================
+
+if len(BILDER) == 0:
+
+    print(
+        "Keine geeigneten Bilder gefunden."
+    )
+
+    print(
+        "Erstelle neutralen Ersatzhintergrund."
+    )
 
     bild = Image.new(
         "RGB",
@@ -213,14 +508,78 @@ if bilder == 0:
         (16, 27, 53)
     )
 
-    bild.save("bild1.jpg", quality=95)
-
-    nachweise.append(
-        "Bild 1: Neutraler Ersatzhintergrund\n"
-        "Quelle: Eigene Erstellung\n"
+    bild.save(
+        "bild1.jpg",
+        quality=95
     )
 
-with open("bildnachweise.txt", "w", encoding="utf-8") as datei:
-    datei.write("\n".join(nachweise))
+    BILDER.append(
+        "bild1.jpg"
+    )
 
-print("Bildsuche abgeschlossen!")
+    NACHWEISE.append(
+        "Bild 1\n"
+        "Titel: Neutraler Ersatzhintergrund\n"
+        "Quelle: Eigene Erstellung\n"
+        "Prüfstatus: Nicht veröffentlichen, "
+        "passendes Bild fehlt.\n"
+    )
+
+    with open(
+        "bildstatus.txt",
+        "w",
+        encoding="utf-8"
+    ) as datei:
+
+        datei.write(
+            "ERSATZHINTERGRUND"
+        )
+
+else:
+
+    with open(
+        "bildstatus.txt",
+        "w",
+        encoding="utf-8"
+    ) as datei:
+
+        datei.write(
+            "BILDER_GEFUNDEN"
+        )
+
+
+# =====================================
+# BILDNACHWEISE SPEICHERN
+# =====================================
+
+with open(
+    "bildnachweise.txt",
+    "w",
+    encoding="utf-8"
+) as datei:
+
+    datei.write(
+        "\n\n".join(NACHWEISE)
+    )
+
+
+# =====================================
+# ERGEBNIS
+# =====================================
+
+print(
+    "Bildsuche abgeschlossen!"
+)
+
+print(
+    "Anzahl Bilder:",
+    len(BILDER)
+)
+
+print(
+    "Bildstatus:",
+    open(
+        "bildstatus.txt",
+        encoding="utf-8"
+    ).read()
+)
