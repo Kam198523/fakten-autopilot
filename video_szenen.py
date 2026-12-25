@@ -4,10 +4,9 @@ import wave
 import subprocess
 
 
-# =====================================
-# CINEMATIC MOTION 2.0
-# good2know Video-Produzent
-# =====================================
+# ==========================================
+# GOOD2KNOW - CINEMATIC PREMIUM 3.0
+# ==========================================
 
 AUDIO = "sprecher_cinematic.wav"
 AUSGABE = "erstes_video.mp4"
@@ -16,16 +15,17 @@ BREITE = 720
 HOEHE = 1280
 FPS = 25
 
-# Dauer der sanften Bildueberblendung
-UEBERGANG = 0.8
+# Sanfte Szenenueberblendung
+UEBERGANG = 1.2
 
-# Staerke der Kamerabewegung
-ZOOM_FAKTOR = 1.16
+# Dezente Kamerabewegung
+ZOOM_MIN = 1.06
+ZOOM_MAX = 1.10
 
 
-# =====================================
-# AUDIOLAENGE ERMITTELN
-# =====================================
+# ==========================================
+# AUDIOLAENGE
+# ==========================================
 
 with wave.open(AUDIO, "rb") as datei:
     dauer = (
@@ -34,16 +34,14 @@ with wave.open(AUDIO, "rb") as datei:
     )
 
 if dauer <= 0:
-    raise ValueError(
+    raise RuntimeError(
         "Die Audiodatei ist leer."
     )
 
-print("Sprechdauer:", round(dauer, 2))
 
-
-# =====================================
-# BILDER LADEN
-# =====================================
+# ==========================================
+# BILDER FINDEN
+# ==========================================
 
 bilder = [
     datei
@@ -57,17 +55,18 @@ bilder = [
 
 if not bilder:
     raise RuntimeError(
-        "Keine Bilder vorhanden."
+        "Keine Bilder gefunden."
     )
 
 anzahl = len(bilder)
 
-print("Anzahl Bilder:", anzahl)
+print("Bilder:", anzahl)
+print("Sprechdauer:", round(dauer, 2))
 
 
-# =====================================
-# SZENENDAUER BERECHNEN
-# =====================================
+# ==========================================
+# SZENENDAUER
+# ==========================================
 
 gesamt_frames = math.ceil(dauer * FPS)
 
@@ -93,48 +92,83 @@ print(
 )
 
 
-# =====================================
-# KAMERABEWEGUNGEN
-# =====================================
+# ==========================================
+# SANFTE BEWEGUNGSFUNKTION
+# ==========================================
 
 def bewegung(nummer):
 
+    # Fortschritt von 0 bis 1
     fortschritt = (
         f"min(on/{max(szenen_frames - 1, 1)},1)"
     )
 
+    # Ease-in / Ease-out
+    # Langsamer Start und langsames Ende
+    weich = (
+        f"(0.5-0.5*cos(PI*{fortschritt}))"
+    )
+
+    # Bild 1:
+    # Langsame Fahrt von links nach rechts
     if nummer % 3 == 0:
 
-        # Kamerafahrt links nach rechts
-        return (
-            f"z={ZOOM_FAKTOR}:"
-            f"x='(iw-iw/zoom)*{fortschritt}':"
-            "y='(ih-ih/zoom)/2'"
+        zoom = ZOOM_MAX
+
+        x = (
+            "(iw-iw/zoom)*"
+            f"(0.15+0.70*{weich})"
         )
 
+        y = "(ih-ih/zoom)/2"
+
+        return (
+            f"z={zoom}:"
+            f"x='{x}':"
+            f"y='{y}'"
+        )
+
+    # Bild 2:
+    # Dezenter Zoom zur Bildmitte
     elif nummer % 3 == 1:
 
-        # Langsamer Zoom zur Bildmitte
-        return (
-            "z='1.02+0.14*"
-            f"{fortschritt}':"
-            "x='(iw-iw/zoom)/2':"
-            "y='(ih-ih/zoom)/2'"
+        zoom = (
+            f"({ZOOM_MIN}+"
+            f"0.04*{weich})"
         )
 
+        x = "(iw-iw/zoom)/2"
+        y = "(ih-ih/zoom)/2"
+
+        return (
+            f"z='{zoom}':"
+            f"x='{x}':"
+            f"y='{y}'"
+        )
+
+    # Bild 3:
+    # Fahrt von rechts nach links
     else:
 
-        # Kamerafahrt rechts nach links
+        zoom = ZOOM_MAX
+
+        x = (
+            "(iw-iw/zoom)*"
+            f"(0.85-0.70*{weich})"
+        )
+
+        y = "(ih-ih/zoom)/2"
+
         return (
-            f"z={ZOOM_FAKTOR}:"
-            f"x='(iw-iw/zoom)*(1-{fortschritt})':"
-            "y='(ih-ih/zoom)/2'"
+            f"z={zoom}:"
+            f"x='{x}':"
+            f"y='{y}'"
         )
 
 
-# =====================================
-# FFmpeg-FILTER ERSTELLEN
-# =====================================
+# ==========================================
+# VIDEOFILTER ERSTELLEN
+# ==========================================
 
 filterteile = []
 
@@ -159,9 +193,9 @@ for nummer, bild in enumerate(bilder):
     )
 
 
-# =====================================
-# SANFTE UEBERBLENDUNGEN
-# =====================================
+# ==========================================
+# WEICHE SZENENUEBERGAENGE
+# ==========================================
 
 if anzahl == 1:
 
@@ -183,7 +217,10 @@ else:
 
         offset_frames = (
             nummer
-            * (szenen_frames - uebergang_frames)
+            * (
+                szenen_frames
+                - uebergang_frames
+            )
         )
 
         offset = offset_frames / FPS
@@ -199,9 +236,9 @@ else:
         vorher = ausgabe
 
 
-# =====================================
-# FFmpeg-BEFEHL ZUSAMMENSTELLEN
-# =====================================
+# ==========================================
+# FFMPEG-BEFEHL
+# ==========================================
 
 befehl = [
     "ffmpeg",
@@ -242,11 +279,13 @@ befehl += [
 ]
 
 
-# =====================================
+# ==========================================
 # VIDEO ERSTELLEN
-# =====================================
+# ==========================================
 
-print("Starte Cinematic Motion 2.0")
+print(
+    "Starte good2know Cinematic Premium 3.0"
+)
 
 subprocess.run(
     befehl,
@@ -254,10 +293,5 @@ subprocess.run(
 )
 
 print(
-    "Cinematic Motion 2.0 erfolgreich!"
-)
-
-print(
-    "Video gespeichert:",
-    AUSGABE
+    "Video erfolgreich erstellt!"
 )
