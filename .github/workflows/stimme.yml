@@ -91,6 +91,17 @@ jobs:
             bild*.jpg
             bildnachweise.txt
           if-no-files-found: error
+      - name: Echte Videoclips suchen
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python videos_suchen.py
+
+      - name: Video-Fundstellen speichern
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-fundstellen
+          path: video_fundstellen.txt
+          if-no-files-found: error
       - name: YouTube-Beschreibung erstellen
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
