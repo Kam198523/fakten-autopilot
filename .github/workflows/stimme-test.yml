@@ -1,0 +1,36 @@
+name: Neue Stimme testen
+
+on:
+  workflow_dispatch:
+
+jobs:
+  stimmentest:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Python vorbereiten
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Piper installieren
+        run: pip install piper-tts
+
+      - name: Neue deutsche Stimme laden
+        run: python -m piper.download_voices de_DE-karlsson-low
+
+      - name: Neue Stimme erzeugen
+        run: |
+          python -m piper \
+            -m de_DE-karlsson-low \
+            -f stimme_karlsson.wav \
+            --length-scale 1.08 \
+            --sentence-silence 0.35 \
+            -- "Wusstest du schon? Bäume können über unterirdische Pilznetzwerke miteinander verbunden sein. Diese Netzwerke helfen ihnen dabei, Nährstoffe auszutauschen. Die Natur steckt voller faszinierender Geheimnisse. Willkommen bei good to know."
+
+      - name: Sprachaufnahme speichern
+        uses: actions/upload-artifact@v4
+        with:
+          name: neue-stimme-karlsson
+          path: stimme_karlsson.wav
+          if-no-files-found: error
