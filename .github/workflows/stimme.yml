@@ -91,3 +91,14 @@ jobs:
             bild*.jpg
             bildnachweise.txt
           if-no-files-found: error
+      - name: YouTube-Beschreibung erstellen
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python youtube_beschreibung.py
+
+      - name: YouTube-Beschreibung speichern
+        uses: actions/upload-artifact@v4
+        with:
+          name: youtube-beschreibung
+          path: youtube_beschreibung.txt
+          if-no-files-found: error
