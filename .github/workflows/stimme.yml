@@ -29,17 +29,16 @@ jobs:
         run: pip install piper-tts
 
       - name: Deutsche Stimme laden
-        run: python -m piper.download_voices de_DE-thorsten-medium
+        run: python -m piper.download_voices de_DE-thorsten-high
 
       - name: Sprache erzeugen
         run: |
           python -m piper \
-            -m de_DE-thorsten-medium \
+            -m de_DE-thorsten-high \
             -f sprecher.wav \
-            --length-scale 1.15 \
+            --length-scale 1.08 \
             --sentence-silence 0.3 \
             --input-file sprechertext.txt
-
       - name: FFmpeg installieren
         run: |
           sudo apt-get update
