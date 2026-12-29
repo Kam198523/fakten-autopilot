@@ -294,7 +294,7 @@ def bilder_suchen(suchbegriff):
         "format": "json"
     }
 
-   try:
+    try:
         daten = api_abfrage(parameter)
 
     except RuntimeError as fehler:
@@ -304,7 +304,6 @@ def bilder_suchen(suchbegriff):
             return
 
         raise
-
     seiten = daten.get(
         "query", {}
     ).get("pages", {})
