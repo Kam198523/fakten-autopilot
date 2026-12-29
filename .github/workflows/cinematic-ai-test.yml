@@ -1,0 +1,66 @@
+name: Cinematic AI 5.0 Test
+
+on:
+  workflow_dispatch:
+
+jobs:
+  cinematic:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Dateien laden
+        uses: actions/checkout@v4
+
+      - name: Python vorbereiten
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Piper installieren
+        run: pip install piper-tts
+
+      - name: Thorsten High herunterladen
+        run: |
+          python -m piper.download_voices \
+            de_DE-thorsten-high
+
+      - name: Testsprechertext erstellen
+        run: |
+          cat > testtext.txt <<'EOF'
+          Tief unter unseren Füßen verbirgt sich eine faszinierende Welt.
+          Im Waldboden verbinden Pilzfäden zahlreiche Pflanzenwurzeln.
+          Diese sogenannten Mykorrhiza-Netzwerke helfen Pflanzen dabei, Wasser und Nährstoffe aufzunehmen.
+          Unter bestimmten Bedingungen können über solche Verbindungen auch Stoffe zwischen Pflanzen transportiert werden.
+          Die leuchtenden Linien in unserem Video zeigen diese unsichtbaren Verbindungen als künstlerische Illustration.
+          Willkommen bei good to know.
+          EOF
+
+      - name: Cinematic Voice erzeugen
+        run: |
+          python -m piper \
+            -m de_DE-thorsten-high \
+            -f sprecher_roh.wav \
+            --length-scale 1.08 \
+            --sentence-silence 0.3 \
+            --input-file testtext.txt
+
+      - name: FFmpeg installieren
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Stimme veredeln
+        run: |
+          ffmpeg -y -i sprecher_roh.wav \
+            -af "highpass=f=75,lowpass=f=8500,equalizer=f=180:t=q:w=1:g=2,equalizer=f=3000:t=q:w=1:g=1.5" \
+            sprecher.wav
+
+      - name: Cinematic AI Video erstellen
+        run: python cinematic_ai.py
+
+      - name: Video speichern
+        uses: actions/upload-artifact@v4
+        with:
+          name: cinematic-ai-testvideo
+          path: cinematic_ai_test.mp4
+          if-no-files-found: error
