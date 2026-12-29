@@ -110,29 +110,43 @@ for nummer, bild in enumerate(bilder):
         f"[v{nummer}]"
     )
 
-# Weiche Ueberblendungen
-vorher = "v0"
+# =====================================
+# WEICHE UEBERBLENDUNGEN
+# =====================================
 
-for nummer in range(1, anzahl):
-
-    ausgabe = (
-        "v" if nummer == anzahl - 1
-        else f"mix{nummer}"
-    )
-
-    offset = (
-        nummer
-        * (szenen_frames - uebergang_frames)
-        / FPS
-    )
+if anzahl == 1:
 
     filterteile.append(
-        f"[{vorher}][v{nummer}]"
-        "xfade=transition=fade:"
-        f"duration={UEBERGANG}:"
-        f"offset={offset}"
-        f"[{ausgabe}]"
+        "[v0]null[v]"
     )
+
+else:
+
+    vorher = "v0"
+
+    for nummer in range(1, anzahl):
+
+        ausgabe = (
+            "v"
+            if nummer == anzahl - 1
+            else f"mix{nummer}"
+        )
+
+        offset = (
+            nummer
+            * (szenen_frames - uebergang_frames)
+            / FPS
+        )
+
+        filterteile.append(
+            f"[{vorher}][v{nummer}]"
+            "xfade=transition=fade:"
+            f"duration={UEBERGANG}:"
+            f"offset={offset}"
+            f"[{ausgabe}]"
+        )
+
+        vorher = ausgabe
 
 # FFmpeg-Befehl
 befehl = ["ffmpeg", "-y"]
