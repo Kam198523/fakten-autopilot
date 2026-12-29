@@ -294,7 +294,16 @@ def bilder_suchen(suchbegriff):
         "format": "json"
     }
 
-    daten = api_abfrage(parameter)
+        try:
+        daten = api_abfrage(parameter)
+
+    except RuntimeError as fehler:
+        if "cirrussearch-too-busy-error" in str(fehler):
+            print("Wikimedia ist weiterhin ausgelastet.")
+            print("Suchbegriff wird übersprungen:", suchbegriff)
+            return
+
+        raise
 
     seiten = daten.get(
         "query", {}
