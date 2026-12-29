@@ -59,9 +59,11 @@ jobs:
         run: python cinematic_ai.py
       - name: Cinematic Lichteffekte erzeugen
         run: python licht_effekte.py
+      - name: Cinematic Untertitel erzeugen
+        run: python untertitel_cinematic.py
       - name: Video speichern
         uses: actions/upload-artifact@v4
         with:
           name: cinematic-ai-testvideo
-          path: cinematic_ai_licht.mp4
+          path: cinematic_ai_fertig.mp4
           if-no-files-found: error
